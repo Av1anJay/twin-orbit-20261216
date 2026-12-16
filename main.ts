@@ -1,3 +1,11 @@
+// Twin Orbit — The Double Observatory, a spot-the-difference game of eight
+// astronomy scenes (planetarium, moonbase, aurora station, eclipse festival,
+// orbital EVA, radio array, launch pad, comet cliff), each hiding 10-11
+// planted differences between an original picture and its lying twin.
+// Hand-in entrypoint for make.fun best-spot-the-difference-game-20261216-0400:
+// copies game/ and screenshots/ to the output directory and writes
+// dossier.json through the vendored make.fun library, unchanged.
+//
 // A working best-game-01 entry (Node 22, standard library only): the game is this directory's
 // game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
 // modules, no library and no network request), and the program hands it in. It copies game/ and
@@ -22,6 +30,8 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
+const ENTRY_TITLE = 'Twin Orbit — The Double Observatory';
+console.log(`Handing in ${ENTRY_TITLE}: copying game/ and screenshots/ to ${out}`);
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
