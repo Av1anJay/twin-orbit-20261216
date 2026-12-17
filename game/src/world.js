@@ -2,10 +2,11 @@
 import { DIFFS, PANELS } from './config.js';
 import { SCENES_A } from './scenes-a.js';
 import { SCENES_B } from './scenes-b.js';
+import { SCENES_C } from './scenes-c.js';
 import { rng, shuffle, hashStr } from './random.js';
 import { sfx, setMuted } from './audio.js';
 
-export const SCENES = [...SCENES_A, ...SCENES_B];
+export const SCENES = [...SCENES_A, ...SCENES_B, ...SCENES_C];
 
 const params = new URLSearchParams(location.search);
 export const SEED = (() => {
@@ -30,7 +31,8 @@ export const world = {
   hint: null,          // {id, cx, cy, until}
   marks: [],           // transient wrong-click crosses {panel,x,y,until}
   particles: [], floaters: [],
-  shakeUntil: 0, flashUntil: 0,
+  shakeUntil: 0, flashUntil: 0, completeAt: -9,
+  confetti: [],
   results: [],         // per-scene results this tour
   muted: false,
   focusCard: 0,        // keyboard focus on title
@@ -74,6 +76,7 @@ export function startScene(index, keepTour = false) {
   world.timeLeft = d.time; world.elapsed = 0;
   world.paused = false; world.hint = null;
   world.marks = []; world.particles = []; world.floaters = [];
+  world.confetti = [];
   world.loupe = null;
   if (!keepTour) { world.score = 0; world.results = []; }
   world.screen = 'play';
@@ -113,7 +116,12 @@ export function guess(x, y) {
     world.score += pts;
     if (world.hint && world.hint.id === best.id) world.hint = null;
     burst(best.x, best.y);
-    world.floaters.push({ x: best.x, y: best.y - best.r - 6, text: `+${pts}`, until: world.now + 1.1, born: world.now });
+    const mult = multiplier();
+    world.floaters.push({
+      x: best.x, y: best.y - best.r - 6,
+      text: mult > 1 ? `+${pts} ×${mult}` : `+${pts}`,
+      until: world.now + 1.15, born: world.now,
+    });
     sfx('find', world.streak - 1);
     say(`${best.label} — ${remaining()} still hiding`);
     if (remaining() === 0) completeScene();
@@ -127,6 +135,11 @@ export function guess(x, y) {
     world.score = Math.max(0, world.score - 50);
     if (diff().time > 0) world.timeLeft = Math.max(0, world.timeLeft - diff().wrongSecs);
     world.marks.push({ panel, x: lx, y: ly, until: world.now + 0.9 });
+    world.floaters.push({
+      x: lx, y: ly - 34, bad: true,
+      text: diff().time > 0 ? `−50 · −${diff().wrongSecs}s` : '−50',
+      until: world.now + 1.0, born: world.now,
+    });
     world.shakeUntil = world.now + 0.32;
     sfx('wrong');
     say(diff().time > 0
@@ -206,6 +219,17 @@ export function completeScene() {
   world.save[key] = { stars: Math.max(prev.stars, result.stars), score: Math.max(prev.score, world.score) };
   try { localStorage.setItem('twin-orbit-save', JSON.stringify(world.save)); } catch (e) { /* ignore */ }
   world.screen = 'complete';
+  world.completeAt = world.now;
+  // confetti rain over the results card (deterministic spread)
+  const crand = rng((world.sceneIndex + 3) * 7919 + world.score);
+  world.confetti = Array.from({ length: 110 }, (_, i) => ({
+    x: 120 + crand() * 1040, y: -30 - crand() * 260,
+    vx: (crand() - 0.5) * 60, vy: 130 + crand() * 150,
+    rot: crand() * Math.PI, spin: (crand() - 0.5) * 9,
+    w: 7 + crand() * 7, h: 4 + crand() * 5,
+    color: ['#ffd98a', '#7ae0c8', '#ff9ac0', '#8fb8e8', '#ffffff'][i % 5],
+    born: world.now,
+  }));
   sfx('complete');
   say(`${scene().name} cleared — ${result.stars} star${result.stars > 1 ? 's' : ''}`);
 }

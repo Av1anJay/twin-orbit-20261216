@@ -27,9 +27,9 @@ export const CARD_BUTTONS = [
 ];
 // Title-screen difficulty pills.
 export const PILLS = DIFFS.map((d, i) => ({ id: d.id, x: 316 + i * 166, y: 168, w: 154, h: 44 }));
-// Title-screen scene cards (4 × 2).
-export const CARDS = Array.from({ length: 8 }, (_, i) => ({
-  x: 40 + (i % 4) * 306, y: 238 + Math.floor(i / 4) * 226, w: 286, h: 208,
+// Title-screen scene cards (5 × 2).
+export const CARDS = Array.from({ length: 10 }, (_, i) => ({
+  x: 28 + (i % 5) * 248, y: 242 + Math.floor(i / 5) * 214, w: 232, h: 196,
 }));
 export const FONT = '"Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif';
 export const SERIF = 'Georgia, "Times New Roman", serif';

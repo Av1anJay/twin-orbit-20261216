@@ -82,12 +82,13 @@ export function attachInput(canvas, toGame) {
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
     if (world.screen === 'title') {
-      if (k >= '1' && k <= '8') { startScene(Number(k) - 1); return; }
+      if (k >= '1' && k <= '9') { startScene(Number(k) - 1); return; }
+      if (k === '0') { startScene(9); return; }
       if (k === 'd') { world.difficulty = (world.difficulty + 1) % 4; sfx('click'); return; }
-      if (k === 'arrowright') world.focusCard = (world.focusCard + 1) % 8;
-      else if (k === 'arrowleft') world.focusCard = (world.focusCard + 7) % 8;
-      else if (k === 'arrowdown') world.focusCard = (world.focusCard + 4) % 8;
-      else if (k === 'arrowup') world.focusCard = (world.focusCard + 4) % 8;
+      if (k === 'arrowright') world.focusCard = (world.focusCard + 1) % 10;
+      else if (k === 'arrowleft') world.focusCard = (world.focusCard + 9) % 10;
+      else if (k === 'arrowdown') world.focusCard = (world.focusCard + 5) % 10;
+      else if (k === 'arrowup') world.focusCard = (world.focusCard + 5) % 10;
       else if (k === 'enter' || k === ' ') { startScene(world.focusCard); }
       else if (k === 'm') toggleMute();
       if (k.startsWith('arrow') || k === ' ') e.preventDefault();

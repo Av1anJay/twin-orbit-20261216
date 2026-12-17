@@ -8,6 +8,21 @@ const GOLD = '#f2d492', CREAM = '#f6efdc', INK = '#141a30';
 function backdrop(c, title = false) {
   grad(c, 0, 0, W, H, [[0, '#070b22'], [0.55, '#0e1738'], [1, '#1a1440']]);
   stars(c, 'backdrop', 150, W, H);
+  // shooting stars on a slow cycle (pure ambience, same for everyone)
+  for (let i = 0; i < 3; i++) {
+    const cycle = (world.now * 0.14 + i * 0.37) % 1;
+    if (cycle > 0.16) continue;
+    const u = cycle / 0.16;
+    const sx = 180 + i * 420 + u * 260, sy = 40 + i * 70 + u * 110;
+    const g = c.createLinearGradient(sx, sy, sx - 110, sy - 46);
+    g.addColorStop(0, 'rgba(255,255,255,0.95)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    c.save(); c.globalAlpha = Math.sin(u * Math.PI);
+    c.strokeStyle = g; c.lineWidth = 3; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx - 110, sy - 46); c.stroke();
+    circ(c, sx, sy, 3, '#ffffff');
+    c.restore();
+  }
   // decorative orbit rings
   c.save(); c.globalAlpha = 0.16; c.strokeStyle = '#8fb8e8'; c.lineWidth = 1.6;
   for (const [x, y, rx, ry, rot] of [[1120, 96, 210, 58, -0.4], [120, 640, 260, 70, 0.35], [640, 360, 720, 210, -0.12]]) {
@@ -113,8 +128,9 @@ function drawOverlays(c, panelIndex) {
   }
   for (const f of world.floaters) {
     const age = world.now - f.born;
-    c.save(); c.globalAlpha = Math.max(0, 1 - age / 1.1);
-    text(c, f.text, f.x, f.y - age * 42, 25, '#ffd98a', 'center', 900);
+    c.save(); c.globalAlpha = Math.max(0, 1 - age / 1.15);
+    text(c, f.text, f.x, f.y - age * 42, f.bad ? 21 : 25,
+      f.bad ? '#ff8a7a' : '#ffd98a', 'center', 900);
     c.restore();
   }
 }
@@ -265,6 +281,16 @@ function drawTitle(c) {
     text(c, DIFFS[i].name, pill.x + pill.w / 2, pill.y + 23, 18.5, sel ? INK : CREAM, 'center', 800);
   });
   text(c, DIFFS[world.difficulty].blurb, 640, 228, 15.5, 'rgba(242,212,146,0.9)', 'center', 700);
+  // lifetime progress from the save file
+  let bestScore = 0, totalStars = 0;
+  for (const key of Object.keys(world.save)) {
+    bestScore = Math.max(bestScore, world.save[key].score || 0);
+    totalStars += world.save[key].stars || 0;
+  }
+  if (bestScore > 0) {
+    text(c, `★ ${totalStars} stars collected · best scene score ${bestScore.toLocaleString('en-US')}`,
+      1256, 40, 16, 'rgba(242,212,146,0.9)', 'right', 700);
+  }
   // scene cards with live miniature previews
   SCENES.forEach((sc, i) => {
     const card = CARDS[i];
@@ -281,14 +307,15 @@ function drawTitle(c) {
     c.lineWidth = focused || hover ? 3 : 1.6; c.stroke();
     // preview (cover-crop of the real scene)
     c.save();
-    rr(c, card.x + 9, card.y + 9, card.w - 18, 132, 10); c.clip();
+    rr(c, card.x + 9, card.y + 9, card.w - 18, 116, 10); c.clip();
     const scale = (card.w - 18) / 604;
-    c.translate(card.x + 9, card.y + 9 - (472 * scale - 132) / 2);
+    c.translate(card.x + 9, card.y + 9 - (472 * scale - 116) / 2);
     c.scale(scale, scale);
     sc.draw(c, new Set(), world.now);
     c.restore();
-    text(c, `${i + 1}. ${sc.name}`, card.x + 14, card.y + 162, 18.5, CREAM, 'left', 800, SERIF);
-    text(c, sc.sub, card.x + 14, card.y + 186, 14, 'rgba(190,205,240,0.85)', 'left', 600);
+    text(c, `${i + 1}. ${sc.name}`, card.x + 14, card.y + 148, sc.name.length > 19 ? 15.5 : 17.5, CREAM, 'left', 800, SERIF);
+    const sub = sc.sub.length > 23 ? sc.sub.slice(0, 22) + '…' : sc.sub;
+    text(c, sub, card.x + 14, card.y + 172, 13, 'rgba(190,205,240,0.85)', 'left', 600);
     // best stars for this scene (any difficulty)
     let best = 0;
     for (const d of DIFFS) {
@@ -296,18 +323,40 @@ function drawTitle(c) {
       if (rec) best = Math.max(best, rec.stars);
     }
     for (let s = 0; s < 3; s++) {
-      starShape(c, card.x + card.w - 66 + s * 24, card.y + 187, 10,
+      starShape(c, card.x + card.w - 66 + s * 24, card.y + 173, 10,
         s < best ? '#ffd98a' : 'rgba(160,170,200,0.3)');
     }
   });
-  text(c, 'Keys 1–8 start a scene · D changes difficulty · H hint · P pause · M mute · R restart', 640, 700, 15, 'rgba(180,198,235,0.75)', 'center', 600);
+  text(c, 'Arrow keys + Enter start a scene · D changes difficulty · H hint · P pause · M mute · R restart', 640, 700, 15, 'rgba(180,198,235,0.75)', 'center', 600);
 }
 
 function starRow(c, cx, y, stars, size = 30) {
+  // stars pop in one by one after the card lands
+  const age = world.now - world.completeAt;
   for (let i = 0; i < 3; i++) {
     const x = cx + (i - 1) * (size * 2.3);
-    if (i < stars) { glow(c, x, y, size * 1.5, '#ffd98a', 0.55); starShape(c, x, y, size, '#ffd98a'); }
-    else starShape(c, x, y, size, 'rgba(160,170,200,0.3)');
+    if (i < stars) {
+      const u = Math.max(0, Math.min(1, (age - 0.25 - i * 0.28) / 0.3));
+      const pop = u <= 0 ? 0 : 1 + Math.sin(u * Math.PI) * 0.55 * (1 - u);
+      if (u > 0) {
+        glow(c, x, y, size * 1.5, '#ffd98a', 0.55);
+        starShape(c, x, y, size * pop, '#ffd98a');
+      } else starShape(c, x, y, size, 'rgba(160,170,200,0.3)');
+    } else starShape(c, x, y, size, 'rgba(160,170,200,0.3)');
+  }
+}
+
+function drawConfetti(c) {
+  for (const p of world.confetti) {
+    const age = world.now - p.born;
+    const y = p.y + p.vy * age;
+    if (y > H + 30) continue;
+    const x = p.x + p.vx * age + Math.sin(age * 3 + p.rot) * 16;
+    c.save();
+    c.translate(x, y); c.rotate(p.rot + p.spin * age);
+    c.globalAlpha = Math.max(0, Math.min(1, (H - y) / 160));
+    rect(c, -p.w / 2, -p.h / 2, p.w, p.h, p.color);
+    c.restore();
   }
 }
 
@@ -374,7 +423,7 @@ function drawSummary(c) {
   text(c, `${totalStars} stars across ${world.results.length} observatories`, 640, y + 94, 19, GOLD, 'center', 700);
   SCENES.forEach((sc, i) => {
     const res = world.results.find((r) => r.scene === i);
-    const ry = y + 128 + i * 27;
+    const ry = y + 122 + i * 23.5;
     text(c, sc.name, x + 56, ry, 17.5, 'rgba(220,230,250,0.92)', 'left', 600, SERIF);
     if (res) {
       for (let s = 0; s < 3; s++) {
@@ -384,7 +433,7 @@ function drawSummary(c) {
       text(c, 'not visited', x + w - 56, ry, 15, 'rgba(170,185,220,0.6)', 'right', 600);
     }
   });
-  text(c, `FINAL SCORE  ${world.score.toLocaleString('en-US')}`, 640, y + 128 + 8 * 27 + 12, 26, GOLD, 'center', 900);
+  text(c, `FINAL SCORE  ${world.score.toLocaleString('en-US')}`, 640, y + 122 + 10 * 23.5 + 14, 26, GOLD, 'center', 900);
   button(c, CARD_BUTTONS[0], 'Tour Again', { primary: true, noKey: true });
   button(c, CARD_BUTTONS[2], 'Scenes', { noKey: true });
 }
@@ -393,7 +442,7 @@ export function render(c) {
   if (world.screen === 'title') { backdrop(c, true); drawTitle(c); return; }
   backdrop(c);
   drawPlay(c);
-  if (world.screen === 'complete') drawComplete(c);
+  if (world.screen === 'complete') { drawComplete(c); drawConfetti(c); }
   else if (world.screen === 'timeout') drawTimeout(c);
   else if (world.screen === 'summary') drawSummary(c);
 }
