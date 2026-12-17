@@ -1,7 +1,10 @@
-// Twin Orbit — The Double Observatory, a spot-the-difference game of eight
-// astronomy scenes (planetarium, moonbase, aurora station, eclipse festival,
-// orbital EVA, radio array, launch pad, comet cliff), each hiding 10-11
-// planted differences between an original picture and its lying twin.
+// Twin Orbit — The Double Observatory (v2), a spot-the-difference game of
+// ten astronomy scenes (planetarium, moonbase, aurora station, eclipse
+// festival, orbital EVA, radio array, launch pad, comet cliff, clockwork
+// orrery, comet garden), each hiding 10-12 planted differences between an
+// original picture and its lying twin. v2 adds the orrery and garden,
+// confetti results cards with pop-in stars, shooting-star ambience,
+// multiplier floaters, and lifetime star/score progress on the title.
 // Hand-in entrypoint for make.fun best-spot-the-difference-game-20261216-0400:
 // copies game/ and screenshots/ to the output directory and writes
 // dossier.json through the vendored make.fun library, unchanged.
